@@ -1,8 +1,9 @@
 # 🎄 Advent of Code 2026 🎅
 
-Advent of Code solutions for 2026!
 | Day | Part 1    | Part 2    | Duration | No IO Duration |
 |-----|-----------|-----------|----------|----------------|
-| 1   | 100387260 | 259561484 | 156μs    | 67μs           |
+| 1   | 100387260 | 259561484 | 158μs    | 73μs           |
+| 2   | 3743      | 6241      | 49μs     | 6μs            |
+| 3   | 318       | 1284      | 293315μs | 293315μs       |
 
-Total duration: 156μs (Total no IO duration 67μs)
+Total duration: 293524μs (Total no IO duration 293396μs)

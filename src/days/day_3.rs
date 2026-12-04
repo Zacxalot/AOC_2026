@@ -14,7 +14,9 @@ impl Display for Position {
     }
 }
 
-struct CheckTriplet(Position, Position, Position);
+struct Square(bool);
+
+struct CheckTriplet(Position, Position, Position, Square);
 
 impl Display for CheckTriplet {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -23,20 +25,21 @@ impl Display for CheckTriplet {
 }
 
 impl CheckTriplet {
-    fn from_position_and_size(position: Position, size: usize) -> CheckTriplet {
+    fn from_position_and_size(position: Position, size: usize, offset: usize) -> CheckTriplet {
         CheckTriplet(
             Position {
-                x: position.x,
-                y: position.y + size,
+                x: position.x - offset,
+                y: (position.y + size) - offset,
             },
             Position {
-                x: position.x + size,
-                y: position.y,
+                x: (position.x + size) - offset,
+                y: position.y + offset,
             },
             Position {
-                x: position.x + size,
+                x: (position.x + size) - (offset * 2),
                 y: position.y + size,
             },
+            Square(offset == 0),
         )
     }
 }
@@ -45,21 +48,38 @@ fn get_checks(top_left: &Position, max_width: usize) -> Vec<CheckTriplet> {
     if &top_left.x == &(max_width - 1) || &top_left.y == &(max_width - 1) {
         return vec![];
     } else {
-        let checks = 1..(max_width - top_left.x);
+        let checks = 1..(max_width);
         checks
-            .map(|size| CheckTriplet::from_position_and_size(top_left.clone(), size))
+            .flat_map(|size| {
+                std::ops::Range {
+                    start: 0,
+                    end: size,
+                }
+                .map(|offset| {
+                    CheckTriplet::from_position_and_size(top_left.clone(), size.clone(), offset)
+                })
+                .collect::<Vec<CheckTriplet>>()
+            })
             .collect()
     }
 }
 
-fn count_squares(position: &Position, trees: &HashSet<Position>, max_width: usize) -> usize {
+fn count_squares(
+    position: &Position,
+    trees: &HashSet<Position>,
+    max_width: usize,
+) -> (usize, usize) {
     get_checks(position, max_width)
         .iter()
-        .fold(0, |count, check| {
+        .fold((0, 0), |(count, rotated_count), check| {
             if trees.contains(&check.0) && trees.contains(&check.1) && trees.contains(&check.2) {
-                count + 1
+                if check.3 .0 {
+                    (count + 1, rotated_count + 1)
+                } else {
+                    (count, rotated_count + 1)
+                }
             } else {
-                count
+                (count, rotated_count)
             }
         })
 }
@@ -83,23 +103,28 @@ pub fn execute() -> Answer {
         })
     });
 
-    let squares_count: usize = trees
+    let (squares_count, rotated_count): (usize, usize) = trees
         .iter()
         .map(|tree_position| count_squares(tree_position, &trees, max_width))
-        .sum();
+        .fold(
+            (0, 0),
+            |(squares_count, rotated_count), (count, rotated)| {
+                (squares_count + count, rotated_count + rotated)
+            },
+        );
 
     // Code goes here!
 
     let part_1 = squares_count;
 
-    let part_2 = "Part 2".to_owned();
+    let part_2 = rotated_count;
 
     let duration = Instant::now() - time_before;
 
     Answer {
         day: 3,
         part_1: format!("{part_1}"),
-        part_2,
+        part_2: format!("{part_2}"),
         duration,
         no_io_duration: duration,
     }
