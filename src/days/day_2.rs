@@ -2,7 +2,7 @@ use std::{collections::HashMap, fs, time::Instant};
 
 use itertools::Itertools;
 
-use crate::Answer;
+use crate::{Answer, answer};
 
 #[derive(Clone)]
 enum WaypointColour {
@@ -79,20 +79,14 @@ pub fn execute() -> Answer {
     let duration = Instant::now() - time_before;
     let no_io_duration = Instant::now() - time_no_io;
 
-    Answer {
-        day: 2,
-        part_1: format!("{part_1}"),
-        part_2: format!("{part_2}"),
-        duration,
-        no_io_duration,
-    }
+    answer!(part_1, part_2, duration, no_io_duration)
 }
 
 #[cfg(test)]
 mod tests {
     use std::assert_eq;
 
-    use crate::days::day_2::{distance, offset, WaypointColour};
+    use crate::days::day_2::{WaypointColour, distance, offset};
 
     #[test]
     fn colour_offsets() {

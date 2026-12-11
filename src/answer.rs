@@ -1,7 +1,29 @@
 use std::time::Duration;
 
-use prettytable::{row, Row};
+use prettytable::{Row, row};
 
+#[macro_export]
+macro_rules! answer {
+    ($part_1:expr, $part_2:expr, $duration:expr, $no_io_duration:expr) => {
+        Answer {
+            day: file!()
+                .split("day_")
+                .nth(1)
+                .expect("day_ filename")
+                .split(".rs")
+                .next()
+                .expect(".rs file")
+                .parse::<u32>()
+                .expect("numbered day"),
+            part_1: format!("{}", $part_1),
+            part_2: format!("{}", $part_2),
+            duration: $duration,
+            no_io_duration: $no_io_duration,
+        }
+    };
+}
+
+#[derive(Debug)]
 pub struct Answer {
     pub day: u32,
     pub part_1: String,

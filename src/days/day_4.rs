@@ -2,7 +2,7 @@ use std::{collections::HashSet, fmt::Display, fs, slice::Iter, time::Instant};
 
 use itertools::Itertools;
 
-use crate::Answer;
+use crate::{Answer, answer};
 
 #[derive(PartialEq, Clone, Copy, Debug)]
 enum BarcodeDigit {
@@ -151,13 +151,7 @@ pub fn execute() -> Answer {
     let duration = Instant::now() - time_before;
     let no_io_duration = Instant::now() - time_no_io;
 
-    Answer {
-        day: 4,
-        part_1: format!("{part_1}"),
-        part_2: format!("{part_2}"),
-        duration,
-        no_io_duration,
-    }
+    answer!(part_1, part_2, duration, no_io_duration)
 }
 
 #[cfg(test)]
