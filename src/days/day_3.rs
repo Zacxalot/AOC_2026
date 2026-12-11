@@ -73,7 +73,7 @@ fn count_squares(
         .iter()
         .fold((0, 0), |(count, rotated_count), check| {
             if trees.contains(&check.0) && trees.contains(&check.1) && trees.contains(&check.2) {
-                if check.3 .0 {
+                if check.3.0 {
                     (count + 1, rotated_count + 1)
                 } else {
                     (count, rotated_count + 1)
@@ -88,6 +88,7 @@ fn count_squares(
 pub fn execute() -> Answer {
     let time_before = Instant::now();
     let file = fs::read_to_string("./input/day_3.txt").unwrap();
+    let time_no_io = Instant::now();
 
     let mut trees: HashSet<Position> = HashSet::new();
 
@@ -120,13 +121,14 @@ pub fn execute() -> Answer {
     let part_2 = rotated_count;
 
     let duration = Instant::now() - time_before;
+    let no_io_duration = Instant::now() - time_no_io;
 
     Answer {
         day: 3,
         part_1: format!("{part_1}"),
         part_2: format!("{part_2}"),
         duration,
-        no_io_duration: duration,
+        no_io_duration,
     }
 }
 

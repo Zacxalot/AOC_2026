@@ -75,7 +75,6 @@ impl Barcode {
                 && let Some(chunk) = chunks.next()
             {
                 running_pattern = pattern.clone().apply_slice(chunk);
-                println!("{:?}", running_pattern.is_err());
             }
 
             if let Ok(barcode) = running_pattern {
@@ -138,22 +137,26 @@ impl From<&str> for Barcode {
 pub fn execute() -> Answer {
     let time_before = Instant::now();
     let file = fs::read_to_string("./input/day_4.txt").unwrap();
+    let time_no_io = Instant::now();
 
-    let part_1 = file
-        .lines()
+    let lines = file.lines();
+
+    let part_1 = lines
+        .clone()
         .map(|v| Barcode::from(v).required_instructions())
         .sum::<usize>();
 
-    let part_2 = "b";
+    let part_2 = Barcode::from(lines.collect::<String>().as_str()).required_instructions();
 
     let duration = Instant::now() - time_before;
+    let no_io_duration = Instant::now() - time_no_io;
 
     Answer {
-        day: 3,
+        day: 4,
         part_1: format!("{part_1}"),
         part_2: format!("{part_2}"),
         duration,
-        no_io_duration: duration,
+        no_io_duration,
     }
 }
 
