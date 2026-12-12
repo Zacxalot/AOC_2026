@@ -126,28 +126,39 @@ pub fn execute() -> Answer {
 
     println!("{:?}", microwave.buttons);
 
-    for i in 0..3 {
+    let mut part_1: u32 = 0;
+    let mut end_found = false;
+    let mut i = 0;
+
+    while end_found == false {
+        i += 1;
+
         let mut new_numbers_reached: HashSet<u32> = HashSet::new();
         microwave.numbers_reached.clone().iter().for_each(|v| {
             new_numbers_reached.insert(*v);
             microwave.buttons.iter().for_each(|button| {
                 microwave.display.set(*v);
-                println!("Display {}", microwave.display.0);
-                println!("Button {:?}", button);
-                microwave.display.press(button);
-                println!("Result {:?} \n", microwave.display.0);
 
-                new_numbers_reached.insert(microwave.display.0);
+                microwave.display.press(button);
+
+                if microwave.display.0.to_string().len() <= 4 {
+                    new_numbers_reached.insert(microwave.display.0);
+                }
             });
         });
 
-        microwave.numbers_reached = new_numbers_reached;
+        if new_numbers_reached == microwave.numbers_reached {
+            end_found = true
+        } else {
+            microwave.numbers_reached = new_numbers_reached;
 
-        println!("{:?}", microwave.numbers_reached);
+            if i == 3 {
+                part_1 = microwave.numbers_reached.iter().sum::<u32>();
+            }
+        }
     }
 
-    let part_1 = microwave.numbers_reached.iter().sum::<u32>();
-    let part_2 = "b";
+    let part_2 = microwave.numbers_reached.iter().sum::<u32>();
 
     let duration = Instant::now() - time_before;
     let no_io_duration = Instant::now() - time_no_io;
