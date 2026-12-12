@@ -124,8 +124,6 @@ pub fn execute() -> Answer {
 
     let mut microwave = FancyMicrowave::new(&file);
 
-    println!("{:?}", microwave.buttons);
-
     let mut part_1: u32 = 0;
     let mut end_found = false;
     let mut i = 0;
