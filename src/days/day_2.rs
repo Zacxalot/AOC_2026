@@ -1,6 +1,4 @@
-use std::{collections::HashMap, fs, time::Instant};
-
-use itertools::Itertools;
+use std::{fs, time::Instant};
 
 use crate::{Answer, answer};
 

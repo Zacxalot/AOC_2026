@@ -1,4 +1,4 @@
-use std::{collections::HashSet, fmt::Display, fs, slice::Iter, time::Instant};
+use std::{collections::HashSet, fmt::Display, fs, time::Instant};
 
 use crate::{Answer, answer};
 

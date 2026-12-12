@@ -2,12 +2,10 @@ use std::{
     collections::HashSet,
     fmt::{Display, Formatter},
     fs,
-    slice::Iter,
     sync::LazyLock,
     time::Instant,
 };
 
-use itertools::Itertools;
 use regex::Regex;
 
 use crate::{Answer, answer};
