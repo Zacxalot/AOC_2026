@@ -1,53 +1,120 @@
-use std::{collections::HashSet, fmt::Display, fs, slice::Iter, time::Instant};
+use std::{
+    collections::HashSet,
+    fmt::{Display, Formatter},
+    fs,
+    slice::Iter,
+    sync::LazyLock,
+    time::Instant,
+};
 
 use itertools::Itertools;
+use regex::Regex;
 
 use crate::{Answer, answer};
 
+#[derive(Debug)]
 enum Button {
-    Append(usize),
-    Multiply(usize),
-    Divide(usize),
-    Replace(usize, usize),
+    Append(u32),
+    Multiply(u32),
+    Divide(u32),
+    Replace(u32, u32),
     Oct,
     Backspace,
 }
 
-struct FancyMicrowave {
-    display: usize,
-}
+impl TryFrom<&str> for Button {
+    type Error = ();
 
-impl FancyMicrowave {
-    fn new() -> FancyMicrowave {
-        FancyMicrowave { display: 0 }
-    }
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        let mut chars = value.chars();
 
-    fn press(&mut self, button: Button) {
-        match button {
-            Button::Append(v) => {
-                self.display = format!("{}{v}", self.display)
-                    .parse::<usize>()
-                    .expect("valid usize")
-            }
-            Button::Multiply(v) => self.display = self.display * v,
-            Button::Divide(v) => self.display = self.display / v,
-            Button::Replace(b, a) => {
-                self.display = self
-                    .display
-                    .to_string()
-                    .replace(&b.to_string(), &a.to_string())
-                    .parse::<usize>()
-                    .expect("digits to still be digits")
-            }
-            Button::Oct => {
-                self.display = format!("{:o}", self.display)
-                    .parse::<usize>()
-                    .expect("valid usize")
-            }
-            Button::Backspace => self.display = self.display / 10,
+        match chars.next() {
+            Some('o') => Ok(Button::Oct),
+            Some('b') => Ok(Button::Backspace),
+            Some('*') => Ok(Button::Multiply(
+                chars.next().ok_or(())?.to_digit(10).ok_or(())?,
+            )),
+            Some('/') => Ok(Button::Divide(
+                chars.next().ok_or(())?.to_digit(10).ok_or(())?,
+            )),
+            Some(l) => match chars.next() {
+                None => Ok(Button::Append(l.to_digit(10).ok_or(())?)),
+                Some('-') => Ok(Button::Replace(
+                    l.to_digit(10).ok_or(())?,
+                    chars.skip(1).next().ok_or(())?.to_digit(10).ok_or(())?,
+                )),
+                _ => Err(()),
+            },
+            None => Err(()),
         }
     }
 }
+
+struct FancyMicrowaveDisplay(u32);
+
+impl FancyMicrowaveDisplay {
+    fn reset(&mut self) {
+        self.0 = 0
+    }
+
+    fn set(&mut self, set: u32) {
+        self.0 = set
+    }
+
+    fn press(&mut self, button: &Button) {
+        match button {
+            Button::Append(v) => {
+                self.0 = format!("{}{v}", self.0).parse::<u32>().expect("valid u32")
+            }
+            Button::Multiply(v) => self.0 = self.0 * v,
+            Button::Divide(v) => self.0 = self.0 / v,
+            Button::Replace(b, a) => {
+                self.0 = self
+                    .to_string()
+                    .replace(&b.to_string(), &a.to_string())
+                    .parse::<u32>()
+                    .expect("digits to still be digits")
+            }
+            Button::Oct => self.0 = format!("{:o}", self.0).parse::<u32>().expect("valid u32"),
+            Button::Backspace => self.0 = self.0 / 10,
+        }
+    }
+}
+
+impl Display for FancyMicrowaveDisplay {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+struct FancyMicrowave {
+    display: FancyMicrowaveDisplay,
+    numbers_reached: HashSet<u32>,
+    buttons: Vec<Button>,
+}
+
+impl FancyMicrowave {
+    fn new(button_string: &str) -> FancyMicrowave {
+        let buttons = CAPTURE_BUTTON_OPTIONS
+            .captures_iter(&button_string)
+            .map(|matching| matching.extract::<1>().1[0])
+            .map(|v| Button::try_from(v).expect("valid button"))
+            .collect::<Vec<Button>>();
+
+        let mut numbers_reached = HashSet::new();
+
+        numbers_reached.insert(0);
+
+        FancyMicrowave {
+            display: FancyMicrowaveDisplay(0),
+            numbers_reached,
+            buttons,
+        }
+    }
+}
+
+static CAPTURE_BUTTON_OPTIONS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\[(\S*)\]").expect("I know my regex is fine baby"));
 
 #[allow(dead_code)]
 pub fn execute() -> Answer {
@@ -55,7 +122,31 @@ pub fn execute() -> Answer {
     let file = fs::read_to_string("./input/day_5.txt").unwrap();
     let time_no_io = Instant::now();
 
-    let part_1 = "a";
+    let mut microwave = FancyMicrowave::new(&file);
+
+    println!("{:?}", microwave.buttons);
+
+    for i in 0..3 {
+        let mut new_numbers_reached: HashSet<u32> = HashSet::new();
+        microwave.numbers_reached.clone().iter().for_each(|v| {
+            new_numbers_reached.insert(*v);
+            microwave.buttons.iter().for_each(|button| {
+                microwave.display.set(*v);
+                println!("Display {}", microwave.display.0);
+                println!("Button {:?}", button);
+                microwave.display.press(button);
+                println!("Result {:?} \n", microwave.display.0);
+
+                new_numbers_reached.insert(microwave.display.0);
+            });
+        });
+
+        microwave.numbers_reached = new_numbers_reached;
+
+        println!("{:?}", microwave.numbers_reached);
+    }
+
+    let part_1 = microwave.numbers_reached.iter().sum::<u32>();
     let part_2 = "b";
 
     let duration = Instant::now() - time_before;
@@ -70,55 +161,55 @@ mod tests {
 
     #[test]
     fn append() {
-        let mut microwave = FancyMicrowave::new();
-        microwave.press(Button::Append(1));
-        assert_eq!(microwave.display, 1);
+        let mut microwave = FancyMicrowave::new("");
+        microwave.display.press(&Button::Append(1));
+        assert_eq!(microwave.display.0, 1);
     }
 
     #[test]
     fn multiply() {
-        let mut microwave = FancyMicrowave::new();
-        microwave.press(Button::Append(1));
-        microwave.press(Button::Multiply(5));
-        assert_eq!(microwave.display, 5);
+        let mut microwave = FancyMicrowave::new("");
+        microwave.display.press(&Button::Append(1));
+        microwave.display.press(&Button::Multiply(5));
+        assert_eq!(microwave.display.0, 5);
     }
 
     #[test]
     fn divide() {
-        let mut microwave = FancyMicrowave::new();
-        microwave.press(Button::Append(1));
-        microwave.press(Button::Multiply(118));
-        microwave.press(Button::Divide(7));
-        assert_eq!(microwave.display, 16);
+        let mut microwave = FancyMicrowave::new("");
+        microwave.display.press(&Button::Append(1));
+        microwave.display.press(&Button::Multiply(118));
+        microwave.display.press(&Button::Divide(7));
+        assert_eq!(microwave.display.0, 16);
     }
 
     #[test]
     fn replace() {
-        let mut microwave = FancyMicrowave::new();
-        microwave.press(Button::Append(1));
-        microwave.press(Button::Append(2));
-        microwave.press(Button::Append(3));
-        microwave.press(Button::Replace(2, 4));
-        assert_eq!(microwave.display, 143);
+        let mut microwave = FancyMicrowave::new("");
+        microwave.display.press(&Button::Append(1));
+        microwave.display.press(&Button::Append(2));
+        microwave.display.press(&Button::Append(3));
+        microwave.display.press(&Button::Replace(2, 4));
+        assert_eq!(microwave.display.0, 143);
     }
 
     #[test]
     fn oct() {
-        let mut microwave = FancyMicrowave::new();
-        microwave.press(Button::Append(1));
-        microwave.press(Button::Append(2));
-        microwave.press(Button::Append(3));
-        microwave.press(Button::Oct);
-        assert_eq!(microwave.display, 173);
+        let mut microwave = FancyMicrowave::new("");
+        microwave.display.press(&Button::Append(1));
+        microwave.display.press(&Button::Append(2));
+        microwave.display.press(&Button::Append(3));
+        microwave.display.press(&Button::Oct);
+        assert_eq!(microwave.display.0, 173);
     }
 
     #[test]
     fn backspace() {
-        let mut microwave = FancyMicrowave::new();
-        microwave.press(Button::Append(1));
-        microwave.press(Button::Append(2));
-        microwave.press(Button::Append(3));
-        microwave.press(Button::Backspace);
-        assert_eq!(microwave.display, 12);
+        let mut microwave = FancyMicrowave::new("");
+        microwave.display.press(&Button::Append(1));
+        microwave.display.press(&Button::Append(2));
+        microwave.display.press(&Button::Append(3));
+        microwave.display.press(&Button::Backspace);
+        assert_eq!(microwave.display.0, 12);
     }
 }

@@ -3,7 +3,7 @@ mod days;
 mod table;
 
 use crate::{
-    answer::{total_duration, Answer},
+    answer::{Answer, total_duration},
     table::print_table,
 };
 
@@ -13,6 +13,7 @@ fn main() {
         days::day_2::execute(),
         days::day_3::execute(),
         days::day_4::execute(),
+        days::day_5::execute(),
     ];
 
     let (duration, no_io_duration) = total_duration(&answers);
